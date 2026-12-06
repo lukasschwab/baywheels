@@ -46,6 +46,6 @@ Sources/BayWheelsMenuBar/
 └── Info.plist                  # App metadata, location usage description
 ```
 
-The app runs as an accessory (no Dock icon). The `LSUIElement` key in Info.plist
-and `NSApp.setActivationPolicy(.accessory)` in code ensure this. When the
-Preferences window is open, the app temporarily shows in the Dock.
+The app stays in the menu bar, including while the Preferences window is open.
+The `LSUIElement` key in Info.plist and `NSApp.setActivationPolicy(.accessory)`
+keep its icon out of the Dock.

@@ -2,16 +2,15 @@ import SwiftUI
 import Combine
 
 @main
-struct BayWheelsMenuBarApp: App {
-    @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
-
-    var body: some Scene {
-        // Preferences window, opened via menu item.
-        Window("Bay Wheels — Preferences", id: "preferences") {
-            PreferencesView()
+struct BayWheelsMenuBarApp {
+    @MainActor
+    static func main() {
+        let app = NSApplication.shared
+        let delegate = AppDelegate()
+        app.delegate = delegate
+        withExtendedLifetime(delegate) {
+            app.run()
         }
-        .windowResizability(.contentSize)
-        .defaultPosition(.center)
     }
 }
 
@@ -21,6 +20,15 @@ struct BayWheelsMenuBarApp: App {
 class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var statusItem: NSStatusItem!
     private var cancellables = Set<AnyCancellable>()
+    private lazy var preferencesWindow: NSWindowController = {
+        let hostingController = NSHostingController(rootView: PreferencesView())
+        let window = NSWindow(contentViewController: hostingController)
+        window.title = "Bay Wheels — Preferences"
+        window.styleMask = [.titled, .closable]
+        window.setContentSize(hostingController.view.fittingSize)
+        window.center()
+        return NSWindowController(window: window)
+    }()
 
     private let gbfs = GBFSService.shared
     private let locationService = LocationService.shared
@@ -297,29 +305,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc private func openPreferences() {
-        // Open the SwiftUI preferences window.
-        NSApp.setActivationPolicy(.regular)
-        if let window = NSApp.windows.first(where: { $0.title.contains("Preferences") }) {
-            window.makeKeyAndOrderFront(nil)
-        } else {
-            // Trigger the window to open via the scene.
-            if #available(macOS 13.0, *) {
-                NSApp.sendAction(Selector(("showPreferencesWindow:")), to: nil, from: nil)
-            }
-        }
+        preferencesWindow.showWindow(nil)
         NSApp.activate(ignoringOtherApps: true)
-
-        // Return to accessory mode when window closes.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-            NotificationCenter.default.addObserver(
-                forName: NSWindow.willCloseNotification,
-                object: nil,
-                queue: .main
-            ) { _ in
-                if NSApp.windows.filter({ $0.isVisible }).isEmpty {
-                    NSApp.setActivationPolicy(.accessory)
-                }
-            }
-        }
     }
 }
